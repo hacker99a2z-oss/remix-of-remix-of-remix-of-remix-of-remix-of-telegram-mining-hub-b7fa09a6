@@ -97,3 +97,4 @@
 - [x] Stone golem on the left palace lawn comes alive: natural planted-foot walk with the whole body moving, a sword cut at each stop (no enemy, owner's wish) and a little fire along the sword's edges (8 rule tests; close-up preview checked).
 
 - [x] Red dragon comes alive on the palace path: four-footed planted walk, wing beat, tail wave, neck and jaw roar at each stop (4 rule tests; close-up preview checked).
+- [x] Dragon flies up beating its wings at each stop, walks with wings folded, and its tail trails turns, rides the stride and ripples in flight (7 rule tests; close-up preview checked).

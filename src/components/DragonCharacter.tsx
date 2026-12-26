@@ -5,12 +5,12 @@ import { Bone, Group, Mesh, Vector3 } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import dragonModel from '@/assets/models/red-dragon.glb.asset.json';
 import { createDragonPose, dragonPose, DRAGON_BONES, type DragonBone } from '@/game/dragon-pose';
-import { createDragon, dragonDisplay, stepDragon, DRAGON_HOME, DRAGON_STRIDE_UNITS, DRAGON_UNIT, DRAGON_WALK, type DragonState } from '@/game/sim/dragon';
+import { createDragon, dragonDisplay, stepDragon, DRAGON_FLY_HEIGHT, DRAGON_HOME, DRAGON_STRIDE_UNITS, DRAGON_UNIT, DRAGON_WALK, type DragonState } from '@/game/sim/dragon';
 
 // Canvas box in map px; FEET is where the feet touch the map inside it. The box leaves room for the
-// wings beating above the back and the tail swinging round as the dragon turns.
+// dragon in the air with its wings up, and the tail swinging round as it turns.
 // Seen from the original low third-person angle (owner request).
-const SIZE = 260, FEET = 175, PPU = 25, ELEVATION = 35 * Math.PI / 180;
+const SIZE = 300, FEET = 240, PPU = 25, ELEVATION = 35 * Math.PI / 180;
 const DRAGON_SCALE = DRAGON_UNIT / PPU;
 
 export type DragonDebug = {
@@ -65,10 +65,11 @@ function DragonModel({ wrapper }: { wrapper: RefObject<HTMLDivElement | null> })
     m.time += dt;
     m.blend += (Math.min(1, state.stepping / (DRAGON_WALK * .5)) - m.blend) * (1 - Math.exp(-6 * dt));
     const show = dragonDisplay(state.mode === 'display' ? state.display : 0);
-    dragonPose({ gait: state.gait, walk: debug.current.paused ? debug.current.blend : m.blend, travel: state.travel, time: m.time, ...show }, DRAGON_STRIDE_UNITS, pose);
+    dragonPose({ gait: state.gait, walk: debug.current.paused ? debug.current.blend : m.blend, travel: state.travel, time: m.time, tail: state.tail, ...show }, DRAGON_STRIDE_UNITS, pose);
     for (const [name, bone] of bones) { const q = pose.local[name]; bone.quaternion.set(q[0], q[1], q[2], q[3]); }
     bones.get('Hips')?.position.set(hipsRest.x + pose.hips[0], hipsRest.y + pose.hips[1], hipsRest.z + pose.hips[2]);
     group.rotation.y = state.yaw;
+    group.position.y = show.lift * DRAGON_FLY_HEIGHT * DRAGON_SCALE;
     element.style.transform = `translate3d(${state.x - SIZE / 2}px, ${state.y - FEET}px, 0)`;
     element.style.zIndex = String(Math.round(state.y));
     element.dataset['sceneReady'] = '1';
@@ -81,7 +82,7 @@ function DragonModel({ wrapper }: { wrapper: RefObject<HTMLDivElement | null> })
 
 useGLTF.preload(dragonModel.url);
 
-/** The owner's red dragon: prowls a beat on the palace path on all fours and beats its wings and roars at each stop. */
+/** The owner's red dragon: prowls a beat on the palace path with folded wings and, at each stop, beats them, flies up, roars and lands. */
 export function DragonCharacter() {
   const wrapper = useRef<HTMLDivElement>(null);
   const half = SIZE / 2 / PPU;
@@ -94,7 +95,7 @@ export function DragonCharacter() {
         <ambientLight intensity={.6} />
         <hemisphereLight args={['#fff7df', '#536b45', 1.6]} />
         <directionalLight position={[-3, 7, 5]} intensity={2.4} color="#fff1cf" castShadow shadow-mapSize={[512, 512]}
-          shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={6} shadow-camera-bottom={-5} shadow-normalBias={.03} />
+          shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={9} shadow-camera-bottom={-5} shadow-normalBias={.03} />
         <Environment resolution={64}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[8, 8, 1]} />
           <Lightformer intensity={.7} color="#a9d7ee" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[5, 3, 1]} />

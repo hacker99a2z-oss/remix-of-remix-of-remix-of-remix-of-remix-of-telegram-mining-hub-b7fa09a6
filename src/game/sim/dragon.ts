@@ -1,8 +1,8 @@
 import { VIEW_ELEVATION } from './player';
 import type { Point } from './orc';
 
-// The red dragon, in native map pixels. It prowls a beat on the palace path on all fours and, at each stop,
-// squares up to the viewer, beats its wings and roars.
+// The red dragon, in native map pixels. It prowls a beat on the palace path on all fours with its wings folded and,
+// at each stop, squares up to the viewer, opens its wings, beats them and flies up, roars in the air and lands again.
 export const DRAGON_HOME = { x: 1025, y: 426 };
 export const DRAGON_PATROL = [
   { x: 1025, y: 426 }, { x: 1072, y: 440 }, { x: 1046, y: 456 }, { x: 996, y: 444 },
@@ -20,9 +20,11 @@ const TURN_ARM = 18;
 /** Seconds it stands at a stop before the wing display, turning to face out of the map, and after it. */
 export const DRAGON_PAUSE = 1.4;
 export const DRAGON_REST = 1.3;
-export const DRAGON_DISPLAY_TIME = 4.2;
-/** Wing beats in one display. */
-export const DRAGON_BEATS = 4;
+export const DRAGON_DISPLAY_TIME = 7.6;
+/** Wing beats in one flight. */
+export const DRAGON_BEATS = 14;
+/** How high it flies, in model units (it stands 1.58 tall). */
+export const DRAGON_FLY_HEIGHT = 1.9;
 /** Where it faces to display: out of the map and a little to its left, so both wings show. */
 export const DRAGON_DISPLAY_YAW = .35;
 
@@ -38,25 +40,44 @@ export type DragonState = {
   stepping: number;
   /** Share of that stepping that carries the body forward, 0 turning on the spot to 1 walking straight. */
   travel: number;
-  /** Progress of the current wing display, 0..1. */
+  /** Progress of the current flight, 0..1. */
   display: number;
+  /** Height of the feet above the ground in model units: 0 except in flight. */
+  height: number;
+  /** How far the tail swings behind a turn, in radians over its whole length (a damped spring), and its speed. */
+  tail: number; tailVel: number;
   /** Displays finished so far. */
   displays: number;
 };
 export const createDragon = (): DragonState => ({
-  ...DRAGON_HOME, yaw: DRAGON_DISPLAY_YAW, speed: 0, mode: 'pause', timer: DRAGON_PAUSE, waypoint: 0, gait: 0, stepping: 0, travel: 1, display: 0, displays: 0,
+  ...DRAGON_HOME, yaw: DRAGON_DISPLAY_YAW, speed: 0, mode: 'pause', timer: DRAGON_PAUSE, waypoint: 0, gait: 0, stepping: 0, travel: 1, display: 0, height: 0, tail: 0, tailVel: 0, displays: 0,
 });
 
 const smooth = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 const FLAT = Math.sin(VIEW_ELEVATION);
 
-/** The display as weights: `rear` lifts the chest and neck, `flap` is the wing beat strength, `beat` the wing stroke angle, `roar` opens the jaws. */
-export function dragonDisplay(display: number): { rear: number; flap: number; beat: number; roar: number } {
-  if (display <= 0 || display >= 1) return { rear: 0, flap: 0, beat: 0, roar: 0 };
-  const rear = smooth(display / .16) * (1 - smooth((display - .84) / .16));
-  const flap = smooth((display - .06) / .12) * (1 - smooth((display - .8) / .14));
-  const roar = smooth((display - .3) / .1) * (1 - smooth((display - .66) / .12));
-  return { rear, flap, beat: (display - .1) / .76 * DRAGON_BEATS * Math.PI * 2, roar };
+export type DragonDisplay = {
+  /** Lifts the chest and neck. */ rear: number;
+  /** Wing beat strength and stroke angle. */ flap: number; beat: number;
+  /** Opens the jaws. */ roar: number;
+  /** 0 wings folded along the back to 1 fully open. */ spread: number;
+  /** 0 on the ground to 1 at full height. */ lift: number;
+  /** The dip before it springs off the ground. */ crouch: number;
+};
+const GROUNDED: DragonDisplay = { rear: 0, flap: 0, beat: 0, roar: 0, spread: 0, lift: 0, crouch: 0 };
+/** The flight as weights: the wings open, it crouches, beats its wings and rises, hovers and roars, comes down still beating and folds its wings. */
+export function dragonDisplay(display: number): DragonDisplay {
+  if (display <= 0 || display >= 1) return GROUNDED;
+  const d = display;
+  return {
+    rear: smooth((d - .03) / .12) * (1 - smooth((d - .86) / .12)),
+    flap: smooth((d - .08) / .06) * (1 - smooth((d - .88) / .06)),
+    beat: (d - .08) / .86 * DRAGON_BEATS * Math.PI * 2,
+    roar: smooth((d - .42) / .06) * (1 - smooth((d - .56) / .08)),
+    spread: smooth(d / .09) * (1 - smooth((d - .91) / .09)),
+    lift: smooth((d - .14) / .22) * (1 - smooth((d - .64) / .22)),
+    crouch: smooth((d - .04) / .08) * (1 - smooth((d - .13) / .05)),
+  };
 }
 
 /** Turns toward `want`, stepping the feet round, and returns how far off it still is. */
@@ -75,9 +96,24 @@ function stepFeet(s: DragonState, walked: number, turned: number, dt: number) {
   if (total > 1e-6) s.travel += (walked / total - s.travel) * (1 - Math.exp(-8 * dt));
 }
 
-/** Advances the dragon. Returns true on the single step in which a wing display ends. */
+// The tail trails a turn: it is pulled toward the side the body is turning away from and swings back past the middle.
+const TAIL_DRAG = .55, TAIL_MAX = .8, TAIL_SPRING = 5.2, TAIL_DAMPING = .34;
+
+/** Advances the dragon. Returns true on the single step in which a flight ends. */
 export function stepDragon(s: DragonState, delta: number): boolean {
-  const dt = Math.min(Math.max(delta, 0), .05);
+  const dt = Math.min(Math.max(delta, 0), .05), yaw = s.yaw;
+  const done = advance(s, dt);
+  s.height = s.mode === 'display' ? dragonDisplay(s.display).lift * DRAGON_FLY_HEIGHT : 0;
+  if (dt > 0) {
+    const rate = Math.atan2(Math.sin(s.yaw - yaw), Math.cos(s.yaw - yaw)) / dt;
+    const want = Math.min(TAIL_MAX, Math.max(-TAIL_MAX, -rate * TAIL_DRAG));
+    s.tailVel += (TAIL_SPRING * TAIL_SPRING * (want - s.tail) - 2 * TAIL_DAMPING * TAIL_SPRING * s.tailVel) * dt;
+    s.tail += s.tailVel * dt;
+  }
+  return done;
+}
+
+function advance(s: DragonState, dt: number): boolean {
   if (s.mode === 'display') {
     s.display += dt / DRAGON_DISPLAY_TIME;
     s.speed = 0; stepFeet(s, 0, 0, dt);

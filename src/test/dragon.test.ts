@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDragonPose, dragonAnkle, dragonFoot, dragonPose, DRAGON_STANCE, type DragonLeg } from '@/game/dragon-pose';
-import { createDragon, stepDragon, DRAGON_PATROL, DRAGON_STRIDE_UNITS } from '@/game/sim/dragon';
+import { createDragon, dragonDisplay, stepDragon, DRAGON_FLY_HEIGHT, DRAGON_PATROL, DRAGON_STRIDE_UNITS } from '@/game/sim/dragon';
 
 const LEGS: DragonLeg[] = ['LH', 'LF', 'RH', 'RF'];
 const TAU = Math.PI * 2;
@@ -28,7 +28,7 @@ describe('dragon walk', () => {
     const pose = createDragonPose();
     for (let i = 0; i < 120; i++) {
       const gait = i / 120 * TAU;
-      dragonPose({ gait, walk: 1, travel: 1, time: i * .1, rear: 0, flap: 0, beat: 0, roar: 0 }, DRAGON_STRIDE_UNITS, pose);
+      dragonPose({ gait, walk: 1, travel: 1, time: i * .1, rear: 0, flap: 0, beat: 0, roar: 0, spread: 0, lift: 0, crouch: 0, tail: 0 }, DRAGON_STRIDE_UNITS, pose);
       for (const leg of LEGS) {
         const want = dragonFoot(leg, gait, 1, 1, DRAGON_STRIDE_UNITS).at, got = dragonAnkle(pose, leg);
         expect(Math.hypot(got[0] - want[0], got[1] - want[1], got[2] - want[2])).toBeLessThan(.004);
@@ -38,7 +38,7 @@ describe('dragon walk', () => {
 });
 
 describe('dragon beat', () => {
-  it('walks its beat, displaying its wings once at each stop', () => {
+  it('walks its beat, flying once at each stop', () => {
     const s = createDragon();
     const seen = new Set<number>();
     for (let i = 0; i < 60 * 240 && s.displays < DRAGON_PATROL.length + 1; i++) {
@@ -46,5 +46,46 @@ describe('dragon beat', () => {
     }
     expect(s.displays).toBe(DRAGON_PATROL.length + 1);
     expect(seen.size).toBe(DRAGON_PATROL.length);
+  });
+
+  it('keeps its wings folded and its feet on the ground whenever it is not flying', () => {
+    const s = createDragon();
+    for (let i = 0; i < 60 * 120; i++) {
+      stepDragon(s, 1 / 60);
+      if (s.mode === 'display') continue;
+      expect(dragonDisplay(s.display).spread).toBe(0);
+      expect(s.height).toBe(0);
+    }
+  });
+
+  it('flies up to full height beating its wings, and is back on the ground with them folded when the flight ends', () => {
+    const s = createDragon();
+    let top = 0, flights = 0;
+    for (let i = 0; i < 60 * 60 && flights < 1; i++) {
+      const ended = stepDragon(s, 1 / 60);
+      if (s.mode === 'display') {
+        const show = dragonDisplay(s.display);
+        top = Math.max(top, s.height);
+        // It never leaves the ground without open, beating wings.
+        if (s.height > .01) { expect(show.spread).toBeGreaterThan(.99); expect(show.flap).toBeGreaterThan(.5); }
+      }
+      if (ended) { flights++; expect(s.height).toBe(0); }
+    }
+    expect(flights).toBe(1);
+    expect(top).toBeCloseTo(DRAGON_FLY_HEIGHT, 2);
+    expect(dragonDisplay(.999).spread).toBeLessThan(.01);
+  });
+
+  it('swings its tail out behind a turn and lets it settle back to the middle', () => {
+    const s = createDragon();
+    let swung = 0;
+    for (let i = 0; i < 60 * 60 && s.displays < 1; i++) stepDragon(s, 1 / 60);
+    // After the flight it turns for the next mark: the tail trails, then comes to rest once it stops turning.
+    for (let i = 0; i < 60 * 6; i++) { stepDragon(s, 1 / 60); swung = Math.max(swung, Math.abs(s.tail)); }
+    expect(swung).toBeGreaterThan(.15);
+    for (let i = 0; i < 60 * 60 && s.mode !== 'display'; i++) stepDragon(s, 1 / 60);
+    // In the air it holds its heading, so the swing dies away.
+    for (let i = 0; i < 60 * 4; i++) stepDragon(s, 1 / 60);
+    expect(Math.abs(s.tail)).toBeLessThan(.02);
   });
 });
