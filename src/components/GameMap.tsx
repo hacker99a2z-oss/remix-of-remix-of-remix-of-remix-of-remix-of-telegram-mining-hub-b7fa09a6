@@ -10,6 +10,7 @@ import { DriveView3D } from "@/components/DriveView3D";
 import { createCar } from "@/game/sim/car";
 import { MAP_ART, TILT_BOX, WORLD, WORLD_ORIGIN } from "@/game/map-size";
 import { MapWidthRuler } from "@/components/MapWidthRuler";
+import { FightBoard } from "@/components/FightBoard";
 import kingdomScene from "@/assets/castle-kingdom-wide.webp.asset.json";
 import battleRoad from "@/assets/battle-road.webp.asset.json";
 import { createMiningRuntime } from '@/game/sim/mining-runtime';
@@ -262,6 +263,7 @@ export function GameMap() {
         <img data-testid="battle-road" src={battleRoad.url} alt="" draggable={false} decoding="async"
           className="pointer-events-none absolute max-w-none select-none"
           style={{ left: BATTLE_ROAD.x, top: BATTLE_ROAD.y, width: BATTLE_ROAD.width, height: BATTLE_ROAD.height }} />
+        <FightBoard />
         <MapWidthRuler width={WORLD_WIDTH} y={WORLD_HEIGHT / 2} />
         {/* Everything placed in the old picture's coordinates sits in this layer, offset by the added top strip. */}
         <div data-testid="map-art-layer" className="absolute" style={{ left: WORLD_ORIGIN.x, top: WORLD_ORIGIN.y, width: MAP_ART.width, height: MAP_ART.height }}>

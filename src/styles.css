@@ -522,6 +522,19 @@
 .speed-board-title { fill: var(--sign-edge); font: 900 18px system-ui, sans-serif; }
 .speed-board-limit { fill: var(--sign-ink); font: 900 16px system-ui, sans-serif; }
 
+/* Wooden board at the battleground road with its Fight button hung underneath. */
+:root, .dark { --fight-top: oklch(.66 .23 27); --fight-low: oklch(.5 .2 27); --fight-edge: oklch(.3 .12 27); --fight-ink: oklch(.99 .02 90); --fight-iron: oklch(.3 .02 260); }
+.fight-board { z-index: 5; }
+.fight-board-shadow { position: absolute; top: 97.9%; width: 22%; height: 5%; transform: translate(-42%, -50%); border-radius: 50%; background: oklch(0 0 0 / .3); filter: blur(2px); }
+.fight-board-chain { position: absolute; top: 62%; width: 3px; height: 7%; margin-left: -1.5px; border-radius: 2px; background: repeating-linear-gradient(var(--fight-iron) 0 3px, oklch(.55 .02 260) 3px 5px); }
+.fight-button { position: absolute; left: 50%; top: 67.5%; width: 50%; height: 20%; margin-left: -25%; padding: 0; border: 0; border-radius: 10px; background: var(--fight-edge); cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 4px oklch(0 0 0 / .35); transition: box-shadow .09s ease-out; }
+.fight-button-cap { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--fight-edge); background: linear-gradient(var(--fight-top), var(--fight-low)); color: var(--fight-ink); font: 900 19px/1 system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 2px 0 var(--fight-edge); box-shadow: inset 0 2px 0 oklch(1 0 0 / .35); transform: translateY(-6px); transition: transform .09s ease-out, box-shadow .09s ease-out, filter .09s ease-out; }
+.fight-button:hover .fight-button-cap { filter: brightness(1.06); }
+.fight-button[data-pressed="true"] { box-shadow: 0 1px 1px oklch(0 0 0 / .3); }
+.fight-button[data-pressed="true"] .fight-button-cap { transform: translateY(-1px); filter: brightness(.9); box-shadow: inset 0 4px 6px oklch(0 0 0 / .4); }
+.fight-button:focus-visible { outline: 2px solid var(--fight-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fight-button, .fight-button-cap { transition: none; } }
+
 /* Race mode: the Entry bubble is a button, and the pedals and Exit sit just above the tabs. */
 .entry-prompt-button { display: block; cursor: pointer; }
 .race-controls { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
