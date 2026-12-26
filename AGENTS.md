@@ -68,3 +68,4 @@ use the editor.
 - Race mode (GameMap `racing`) starts from EntryPrompt on the entry spot; fitMapRegion frames RACE_BOUNDS between header and tab bar, never below cover scale (the region's edges may crop); browseMapScale is never below cover either. Why: owner wants no empty area past the map on any screen.
 - The race car is on rails: pure sim/race.ts advances along race-line.json (the asphalt's smoothed medial line) from gas/brake only, eases steer toward the bend's bicycle-model angle, and F1Car's `step` prop writes the pose into the parked car. Why: the old track-mask is obsolete, a raw trace weaved, and the owner wants no steering control. Retrace when the track art changes.
 - F1Car's rigWheels splits the cloned Formula's front-axle meshes into left/right wheels on YXZ pivots and groups the rear axle, driven by CarState.steer and wheelSpin. Why: the GLB stores each axle's wheel pair as single meshes.
+- Read the `3d-game` skill before game changes.

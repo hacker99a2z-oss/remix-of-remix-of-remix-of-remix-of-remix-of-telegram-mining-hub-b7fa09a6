@@ -95,3 +95,5 @@
 - [x] Gate's blue stone arch swings with the leaves; gate opens to 100 degrees, clear of the stone road (checked in preview).
 
 - [x] Stone golem on the left palace lawn comes alive: natural planted-foot walk with the whole body moving, a sword cut at each stop (no enemy, owner's wish) and a little fire along the sword's edges (8 rule tests; close-up preview checked).
+
+- [x] Red dragon comes alive on the palace path: four-footed planted walk, wing beat, tail wave, neck and jaw roar at each stop (4 rule tests; close-up preview checked).

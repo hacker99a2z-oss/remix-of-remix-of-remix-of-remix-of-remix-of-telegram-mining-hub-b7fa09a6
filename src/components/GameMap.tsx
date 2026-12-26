@@ -22,6 +22,7 @@ import { lazy, Suspense } from 'react';
 const OrcWarrior = lazy(() => import('./OrcWarrior').then(m => ({ default: m.OrcWarrior })));
 const OrcBarbarian = lazy(() => import('./OrcBarbarian').then(m => ({ default: m.OrcBarbarian })));
 const GolemWarrior = lazy(() => import('./GolemWarrior').then(m => ({ default: m.GolemWarrior })));
+const DragonCharacter = lazy(() => import('./DragonCharacter').then(m => ({ default: m.DragonCharacter })));
 const MapFigurines = lazy(() => import('./MapFigurine').then(m => ({ default: () => <>{m.FIGURINES.map(f => <m.MapFigurine key={f.id} spec={f} />)}</> })));
 
 // Map world size in px; the map is shown at one fixed scale, a little larger than the screen.
@@ -260,6 +261,7 @@ export function GameMap() {
         {!racing && <Suspense fallback={null}>{/* The owner wants no enemy for now: the orc only walks his beat. */}<OrcWarrior runtime={runtime} enemyPresent={false} /></Suspense>}
         {!racing && <Suspense fallback={null}><OrcBarbarian runtime={runtime} enemyPresent={false} /></Suspense>}
         {!racing && <Suspense fallback={null}><GolemWarrior /></Suspense>}
+        {!racing && <Suspense fallback={null}><DragonCharacter /></Suspense>}
         {!racing && <Suspense fallback={null}><MapFigurines /></Suspense>}
         </div>
       </div>

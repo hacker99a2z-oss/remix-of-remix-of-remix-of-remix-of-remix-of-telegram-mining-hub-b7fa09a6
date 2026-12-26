@@ -92,7 +92,7 @@ const LEGS: Record<DragonLeg, LegSpec> = {
   RF: { upper: 'RArm', lower: 'RFore', foot: 'RPaw', root: 'Chest', offset: .75, centre: -.07, lift: .075, curl: .7 },
 };
 /** Share of the cycle a foot spends on the ground: three feet are always down. */
-export const DRAGON_STANCE = .74;
+export const DRAGON_STANCE = .76;
 
 /** Where one foot's ankle stands in model space, and how far its toes curl down, at this point of the walk. */
 export function dragonFoot(leg: DragonLeg, gait: number, walk: number, travel: number, stride: number): { at: Vec; curl: number } {

@@ -3,14 +3,12 @@ import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { Box3, Mesh, Vector3 } from 'three';
 import figurine2Model from '@/assets/models/figurine-2.glb.asset.json';
-import figurine3Model from '@/assets/models/figurine-3.glb.asset.json';
 
 /** One still figurine: where the owner marked the lawn (native map px, middle of its base), its height in scene units (25 map px each) and the turn that faces it out of the map. */
 export type FigurineSpec = { id: string; label: string; url: string; spot: { x: number; y: number }; height: number; yaw: number };
 export const FIGURINES: readonly FigurineSpec[] = [
-  // The sources face their own -X; turned a quarter so they look out of the map at the viewer. The stone golem is alive now: GolemWarrior.
+  // The sources face their own -X; turned a quarter so they look out of the map at the viewer. The stone golem and the red dragon are alive now: GolemWarrior, DragonCharacter.
   { id: 'map-figurine-2', label: 'Barbarian warrior woman on the palace lawn', url: figurine2Model.url, spot: { x: 1169, y: 470 }, height: 2.6, yaw: -Math.PI / 2 },
-  { id: 'map-figurine-3', label: 'Red dragon on the palace path', url: figurine3Model.url, spot: { x: 1025, y: 426 }, height: 2.6, yaw: -Math.PI / 2 },
 ];
 // Canvas box in map px; FEET is where the base touches the map inside it.
 // Seen from the original low third-person angle (owner request).
