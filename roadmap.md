@@ -99,3 +99,5 @@
 - [x] Red dragon comes alive on the palace path: four-footed planted walk, wing beat, tail wave, neck and jaw roar at each stop (4 rule tests; close-up preview checked).
 - [x] Dragon flies up beating its wings at each stop, walks with wings folded, and its tail trails turns, rides the stride and ripples in flight (7 rule tests; close-up preview checked).
 - [x] Dragon walk reworked into a low prowl: longer strides, feet picked up high, spine and shoulders swinging, neck reaching forward (7 rule tests; step-by-step close-ups checked).
+
+- [x] Dirt battleground road from the right map edge joining the stone road end, inside the owner-marked outline (preview checked). Monster that walks it: not chosen yet.

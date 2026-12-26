@@ -11,6 +11,7 @@ import { createCar } from "@/game/sim/car";
 import { MAP_ART, TILT_BOX, WORLD, WORLD_ORIGIN } from "@/game/map-size";
 import { MapWidthRuler } from "@/components/MapWidthRuler";
 import kingdomScene from "@/assets/castle-kingdom-wide.webp.asset.json";
+import battleRoad from "@/assets/battle-road.webp.asset.json";
 import { createMiningRuntime } from '@/game/sim/mining-runtime';
 import { TransformWrapper, TransformComponent, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ const WORLD_HEIGHT = WORLD.height;
 
 // The picture's world box: it starts `spill` px outside the world's top-left corner, like the ground.
 const KINGDOM_SCENE = { spill: 400, width: 2960, height: 2084 };
+// The battleground overlay's box in world px: the kingdom picture's crop (1430,700)-(2960,1720) less its spill.
+const BATTLE_ROAD = { x: 1030, y: 300, width: 1530, height: 1020 };
 
 /** The palace: where the home view opens. */
 const HOME_FOCUS = { x: 1022 + WORLD_ORIGIN.x, y: 360 + WORLD_ORIGIN.y };
@@ -255,6 +258,10 @@ export function GameMap() {
         <img data-testid="kingdom-scene" src={kingdomScene.url} alt="" draggable={false} decoding="async"
           className="pointer-events-none absolute max-w-none select-none"
           style={{ left: -KINGDOM_SCENE.spill, top: -KINGDOM_SCENE.spill, width: KINGDOM_SCENE.width, height: KINGDOM_SCENE.height }} />
+        {/* The owner-marked battleground: a dirt road from the map's right edge that joins the stone road's end. Painted over a crop of the kingdom picture, so it keeps that crop's world placement. */}
+        <img data-testid="battle-road" src={battleRoad.url} alt="" draggable={false} decoding="async"
+          className="pointer-events-none absolute max-w-none select-none"
+          style={{ left: BATTLE_ROAD.x, top: BATTLE_ROAD.y, width: BATTLE_ROAD.width, height: BATTLE_ROAD.height }} />
         <MapWidthRuler width={WORLD_WIDTH} y={WORLD_HEIGHT / 2} />
         {/* Everything placed in the old picture's coordinates sits in this layer, offset by the added top strip. */}
         <div data-testid="map-art-layer" className="absolute" style={{ left: WORLD_ORIGIN.x, top: WORLD_ORIGIN.y, width: MAP_ART.width, height: MAP_ART.height }}>
