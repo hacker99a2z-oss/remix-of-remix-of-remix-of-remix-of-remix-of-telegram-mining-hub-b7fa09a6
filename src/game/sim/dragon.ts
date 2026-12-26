@@ -10,10 +10,10 @@ export const DRAGON_PATROL = [
 /** Map pixels to one model unit: the dragon stands 1.58 units to its wing claws and is 2 long. */
 export const DRAGON_UNIT = 41.2;
 /** Ground covered by one full walk cycle (each foot steps once) in model units; the pose plants the feet to this. */
-export const DRAGON_STRIDE_UNITS = .36;
+export const DRAGON_STRIDE_UNITS = .56;
 const STRIDE = DRAGON_STRIDE_UNITS * DRAGON_UNIT;
-/** Walking speed over the ground in map pixels a second: about one unhurried cycle a second. */
-export const DRAGON_WALK = 14;
+/** Walking speed over the ground in map pixels a second: a heavy prowl, each foot stepping about every 1.2 seconds. */
+export const DRAGON_WALK = 19.5;
 const ACCEL = 22, TURN = 1.7;
 /** Ground the feet cover for each radian turned, in map pixels: the dragon steps round, it does not spin on planted feet. */
 const TURN_ARM = 18;

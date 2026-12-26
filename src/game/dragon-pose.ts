@@ -88,10 +88,10 @@ type LegSpec = {
 };
 /** A walking gait: one foot in the air at a time, each fore foot following the hind foot on its own side. */
 const LEGS: Record<DragonLeg, LegSpec> = {
-  LH: { upper: 'LThigh', lower: 'LShin', foot: 'LFoot', root: 'Hips', offset: 0, centre: .03, lift: .06, curl: .45 },
-  LF: { upper: 'LArm', lower: 'LFore', foot: 'LPaw', root: 'Chest', offset: .25, centre: -.07, lift: .075, curl: .7 },
-  RH: { upper: 'RThigh', lower: 'RShin', foot: 'RFoot', root: 'Hips', offset: .5, centre: -.04, lift: .06, curl: .45 },
-  RF: { upper: 'RArm', lower: 'RFore', foot: 'RPaw', root: 'Chest', offset: .75, centre: -.07, lift: .075, curl: .7 },
+  LH: { upper: 'LThigh', lower: 'LShin', foot: 'LFoot', root: 'Hips', offset: 0, centre: 0, lift: .1, curl: .6 },
+  LF: { upper: 'LArm', lower: 'LFore', foot: 'LPaw', root: 'Chest', offset: .25, centre: -.1, lift: .13, curl: .95 },
+  RH: { upper: 'RThigh', lower: 'RShin', foot: 'RFoot', root: 'Hips', offset: .5, centre: -.02, lift: .1, curl: .6 },
+  RF: { upper: 'RArm', lower: 'RFore', foot: 'RPaw', root: 'Chest', offset: .75, centre: -.1, lift: .13, curl: .95 },
 };
 /** Share of the cycle a foot spends on the ground: three feet are always down. */
 export const DRAGON_STANCE = .76;
@@ -102,9 +102,9 @@ export function dragonFoot(leg: DragonLeg, gait: number, walk: number, travel: n
   let z: number, lift = 0, curl = 0;
   if (p < DRAGON_STANCE) z = half * (1 - 2 * p / DRAGON_STANCE);
   else {
-    // In the air: carried forward in a low arc, toes hanging until they reach out to land.
-    const v = (p - DRAGON_STANCE) / (1 - DRAGON_STANCE), up = Math.sin(Math.PI * v);
-    z = half * (2 * smooth(v) - 1); lift = spec.lift * up; curl = spec.curl * up * (1 - .75 * v);
+    // In the air: the foot peels off, is picked up quickly, carried forward and reaches out to land flat.
+    const v = (p - DRAGON_STANCE) / (1 - DRAGON_STANCE), up = Math.sin(Math.PI * v ** .75);
+    z = half * (2 * smooth(v) - 1); lift = spec.lift * up; curl = spec.curl * Math.sin(Math.PI * Math.min(1, v * 1.25)) * (1 - .5 * v);
   }
   return { at: [rest[0], rest[1] + lift * walk, rest[2] + (spec.centre + z) * walk], curl: curl * walk };
 }
@@ -145,17 +145,18 @@ export function dragonPose(input: DragonPoseInput, stride: number, out: DragonPo
 
   // Body: the hips and shoulders each dip as their own pair of legs passes, the spine bends side to side toward
   // the hind foot reaching forward, and the weight shifts over the feet still on the ground.
-  const hipYaw = .075 * walk * Math.sin(g + .5), chestYaw = -.06 * walk * Math.sin(g - 1.07);
-  const hipRoll = .04 * walk * Math.sin(g + 1.2), chestRoll = -.035 * walk * Math.sin(g - .4);
+  // A prowl: low to the ground, the spine swinging like a lizard's, shoulders and hips rolling over the planted feet.
+  const hipYaw = .13 * walk * Math.sin(g + .5), chestYaw = -.11 * walk * Math.sin(g - 1.07);
+  const hipRoll = .06 * walk * Math.sin(g + 1.2), chestRoll = -.065 * walk * Math.sin(g - .4);
   // In the air the body hangs nose up from the wings and rocks with each beat.
   const rock = flap * lift * Math.sin(input.beat - .5);
-  const hipPitch = .018 * walk * Math.sin(2 * g + .6) - .16 * lift + .025 * rock, chestPitch = -.15 * rear - .2 * lift + .04 * rock + .012 * breath - .014 * walk * Math.sin(2 * g + 2.1);
+  const hipPitch = -.035 * walk + .025 * walk * Math.sin(2 * g + .6) - .16 * lift + .025 * rock, chestPitch = -.15 * rear - .2 * lift + .04 * rock + .012 * breath + .05 * walk - .028 * walk * Math.sin(2 * g + 2.1);
   const hips = ypr(hipYaw, hipPitch - .03 * rear, hipRoll);
   const chest = ypr(chestYaw, chestPitch, chestRoll);
   const spine = ypr((hipYaw + chestYaw) / 2, (hipPitch + chestPitch) / 2 - .02 * rear, (hipRoll + chestRoll) / 2);
-  out.hips[0] = .016 * walk * Math.sin(g + 2.2);
-  out.hips[1] = -.018 * walk - .009 * walk * Math.cos(2 * g + .4) + .004 * breath * still - .012 * rear * (1 - lift) - .06 * crouch + .045 * rock;
-  out.hips[2] = .01 * walk * Math.sin(2 * g);
+  out.hips[0] = .03 * walk * Math.sin(g + 2.2);
+  out.hips[1] = -.03 * walk - .016 * walk * Math.cos(2 * g + .4) + .004 * breath * still - .012 * rear * (1 - lift) - .06 * crouch + .045 * rock;
+  out.hips[2] = .016 * walk * Math.sin(2 * g);
   const hipsAt = add(HEAD.Hips, out.hips);
   const spineAt = add(hipsAt, turn(hips, sub(HEAD.Spine, HEAD.Hips)));
   const chestAt = add(spineAt, turn(spine, sub(HEAD.Chest, HEAD.Spine)));
@@ -176,9 +177,10 @@ export function dragonPose(input: DragonPoseInput, stride: number, out: DragonPo
   // stretches up and forward to roar.
   const look = .2 * Math.sin(t * .37) + .09 * Math.sin(t * .83 + 1), nod = .05 * Math.sin(t * .53 + .7);
   const shake = roar * (.02 * Math.sin(t * 31) + .014 * Math.sin(t * 47));
-  set('Neck', ypr(-chestYaw * .5 + look * .3, -.1 * rear - chestPitch * .4 + nod * .4 + .03 * walk * Math.sin(2 * g + 1.2), -chestRoll * .5));
-  set('Neck2', ypr(-chestYaw * .5 + look * .35, -.08 * rear + .1 * roar + nod * .3 + .03 * walk * Math.sin(2 * g + .5), -chestRoll * .5));
-  set('Head', ypr(look * .45 + shake, .16 * rear - .3 * roar + nod * .5 - .025 * walk * Math.sin(2 * g + .2), .06 * Math.sin(t * .29) + shake));
+  // Walking, the neck reaches forward and low and the head stays level, nodding a little behind each fore step.
+  set('Neck', ypr(-chestYaw * .5 + look * .3, -.1 * rear - chestPitch * .4 + nod * .4 + walk * (.2 + .05 * Math.sin(2 * g + 1.2)), -chestRoll * .5));
+  set('Neck2', ypr(-chestYaw * .5 + look * .35, -.08 * rear + .1 * roar + nod * .3 + walk * (.1 + .05 * Math.sin(2 * g + .5)), -chestRoll * .5));
+  set('Head', ypr(look * .45 + shake, .16 * rear - .3 * roar + nod * .5 - walk * (.3 + .04 * Math.sin(2 * g + .2)), .06 * Math.sin(t * .29) + shake));
   // The sculpt's mouth is open: it hangs a little less open at rest, pants with the breath and gapes to roar.
   set('Jaw', about(X, -.12 + .035 * breath + .3 * roar + .02 * roar * Math.sin(t * 39)));
 
